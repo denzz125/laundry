@@ -1,6 +1,0 @@
-
-
-buatId(n,nomor);
-nomor = n+1
-
-sprintf(id,"L%03d",nomor)
