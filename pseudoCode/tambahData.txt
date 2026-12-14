@@ -1,6 +1,0 @@
-
-
-procedure tambahData(data,n,baru);
-
-data[n] = baru
-n = n + 1
