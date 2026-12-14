@@ -1,7 +1,7 @@
 /* laundry.h - header bersama Aplikasi Laundry
  * Pemilik: Anggota 3. Setiap perubahan wajib disepakati ketiga anggota.
  * Nama modul mengikuti Daftar Modul pada laporan. */
-#ifndef LAUNDRY_H
+
 #define LAUNDRY_H
 
 #include <stdio.h>
@@ -9,6 +9,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <time.h>
+#include <ctype.h>
 
 /* ===== Konstanta dari laporan ===== */
 #define KUOTA_REGULAR 20      /* batas transaksi per hari untuk Regular */
@@ -147,7 +148,7 @@ void tambahKeArray(Transaksi **data, int *n, int *kapData, Transaksi baru); /* 3
 void bacaMemberTxt(Membership **member, int *m, int *kapMember);          /* 6 */
 void simpanPerubahan(const Transaksi data[], int n);                      /* 8 */
 void tambahKeMemberTxt(Membership baris);                                 /* 9 */
-void ambilWaktu(char waktu[]);                                            /* 10 */
+void ambilWaktuSekarang(char waktu[]);                                            /* 10 */
 void tambahHari(const char tanggal[], int jumlahHari, char hasil[]);      /* 11 */
 int bandingkanTanggal(const char a[], const char b[]);                    /* 12 */
 void cekStatusMembership(const Membership member[], int m, const char telepon[],
@@ -198,9 +199,11 @@ void kelompokkanPerNomor(const Transaksi data[], int n,
                          const Membership member[], int m,
                          GroupBy **grup, int *jumlahGrup);                /* 53 */
 void tampilkanPerNomor(const GroupBy grup[], int jumlahGrup);             /* 55 */
-#endif
+
 /* main.c - Anggota 3: program utama, menu utama, baca data.txt, keluar */
-#include "laundry.h"
+
+int bandingTanpaKapital(const char a[], const char b[]);
+void tungguEnter(void);
 
 /* tabel tetap, didefinisikan sekali di sini */
 const char NAMA_PAKET[3][LEN_PAKET] = {"Regular", "Express", "Express Kilat"};
@@ -208,15 +211,29 @@ const char NAMA_JENIS[2][LEN_JENIS] = {"Cuci Kering", "Layanan Lengkap"};
 const int TARIF[3][2] = {{7000, 9000}, {12000, 15000}, {15000, 18000}};
 
 /* fungsi bantu: menahan layar supaya hasil menu sempat terbaca */
-static void tungguEnter(void) {
+/* fungsi bantu: menahan layar supaya hasil sempat terbaca */
+void tungguEnter(void) {
     char bufEnter[LEN_INPUT]="";
 
-    printf("\nTekan Enter untuk kembali ke menu...");
+    printf("\nTekan Enter untuk kembali ke submenu...");
     if(fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
         //buang sisa baris bila masukan lebih panjang dari buffer
         while(strchr(bufEnter, '\n')==NULL && fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
         }
     }
+}
+
+/* fungsi bantu: membandingkan dua string tanpa membedakan huruf besar/kecil */
+int bandingTanpaKapital(const char a[], const char b[]) {
+    int i=0;
+
+    while(a[i]!='\0' && b[i]!='\0') {
+        if(tolower((unsigned char)a[i])!=tolower((unsigned char)b[i])) {
+            return tolower((unsigned char)a[i])-tolower((unsigned char)b[i]);
+        }
+        i++;
+    }
+    return tolower((unsigned char)a[i])-tolower((unsigned char)b[i]);
 }
 
 /* 1. menuUtama */
@@ -457,7 +474,7 @@ void tambahDataFile(Transaksi t)
 }
 
 /* 13. validNama */
-bool validNama(char nama[])
+bool validasiNama(char nama[])
 {
     int awal = 0;
     int akhir = (int)strlen(nama) - 1;
@@ -495,7 +512,7 @@ bool validNama(char nama[])
 }
 
 /* 14. validTelepon */
-bool validTelepon(const char teleponMentah[], char teleponDigit[])
+bool validasiTelepon(const char teleponMentah[], char teleponDigit[])
 {
     int i = 0;
     int jumlahDigit = 0;
@@ -515,13 +532,13 @@ bool validTelepon(const char teleponMentah[], char teleponDigit[])
 }
 
 /* 15. validPilihan */
-bool validPilihan(int pilihan, int maks)
+bool validasiPilihan(int pilihan, int maks)
 {
     return pilihan >= 1 && pilihan <= maks;
 }
 
 /* 16. validBerat  */
-bool validBerat(int berat)
+bool validasiBerat(int berat)
 {
     return berat >= 1;
 }
@@ -544,10 +561,10 @@ void inputData(Transaksi **data, int *n, int *kapData,
     printf("INPUT DATA\n\n");
 
     /*  jumlah transaksi minimal 1 */
-    jumlah = bacaAngka("Jumlah transaksi: ");
+    jumlah = bacaInputAngka("Jumlah transaksi: ");
     while (jumlah < 1) {
         printf("Jumlah transaksi harus berupa angka minimal 1.\n");
-        jumlah = bacaAngka("Jumlah transaksi: ");
+        jumlah = bacaInputAngka("Jumlah transaksi: ");
     }
 
     /* proses tiap transaksi */
@@ -567,11 +584,11 @@ void inputData(Transaksi **data, int *n, int *kapData,
         tanggal[10] = '\0';
 
         /* kuota harian Regular */
-        if (kuotaPenuh(*data, *n, tanggal, baru.paket)) {
+        if (cekKuota(*data, *n, tanggal, baru.paket)) {
             printf("Kuota paket Regular untuk tanggal %s sudah penuh (%d transaksi).\n",
                    tanggal, KUOTA_REGULAR);
             printf("Paket Express dan Express Kilat tetap dapat diterima.\n");
-            if (!tawarkanGantiPaket(&kodePaket)) {
+            if (!gantiPaket(&kodePaket)) {
                 printf("Transaksi dibatalkan.\n");
                 continue;
             }
@@ -579,12 +596,12 @@ void inputData(Transaksi **data, int *n, int *kapData,
         }
 
         /* snapshot membership pada tanggal WaktuMasuk */
-        tentukanMembership(member, m, baru.noTelepon, tanggal,
+        cekStatusMembership(member, m, baru.noTelepon, tanggal,
                            baru.statusMembership, baru.mulaiMember,
                            baru.akhirMember, baru.awalRantai);
 
         /* tarif dan biaya awal */
-        baru.tarifPerKg = getTarif(baru.paket, baru.jenis);
+        baru.tarifPerKg = ambilTarif(baru.paket, baru.jenis);
         biayaAwal = hitungBiayaAwal(baru.berat, baru.tarifPerKg);
 
         /* nomor rantai, diskon, biaya akhir */
@@ -593,12 +610,12 @@ void inputData(Transaksi **data, int *n, int *kapData,
             nomorRantai = hitungNomorRantai(*data, *n, baru.noTelepon,
                                             baru.awalRantai);
         }
-        baru.persenDiskon = tentukanPersenDiskon(baru.statusMembership,
+        baru.persenDiskon = tentukanDiskon(baru.statusMembership,
                                                  baru.berat, nomorRantai);
         baru.biaya = hitungBiayaAkhir(biayaAwal, baru.persenDiskon);
 
         /* kepadatan dan estimasi */
-        padat = cekKepadatanHarian(*data, *n, tanggal, baru.berat, -1);
+        padat = cekKepadatan(*data, *n, tanggal, baru.berat, -1);
         hitungEstimasi(baru.waktuMasuk, baru.paket, padat, baru.estimasi);
 
         /* ID, status bayar, simpan ke array dan file */
@@ -633,13 +650,13 @@ void inputDataPelanggan(char nama[], char telepon[], int *kodePaket,
         bacaTeks("Nama          : ", bufNama, LEN_INPUT);
         bacaTeks("Nomor Telepon : ", bufTelepon, LEN_INPUT);
         printf("Paket         : 1. Regular  2. Express  3. Express Kilat\n");
-        *kodePaket = bacaAngka("Pilih Paket   : ");
+        *kodePaket = bacaInputAngka("Pilih Paket   : ");
         printf("Jenis Layanan : 1. Cuci Kering  2. Layanan Lengkap\n");
-        *kodeJenis = bacaAngka("Pilih Jenis   : ");
-        *berat = bacaAngka("Berat (kg)    : ");
+        *kodeJenis = bacaInputAngka("Pilih Jenis   : ");
+        *berat = bacaInputAngka("Berat (kg)    : ");
 
         /* periksa tiap aturan dan cetak pesan untuk yang dilanggar */
-        if (!validNama(bufNama)) {
+        if (!validasiNama(bufNama)) {
             if (bufNama[0] == '\0') {
                 printf("Nama tidak boleh kosong.\n");
             } else {
@@ -647,19 +664,19 @@ void inputDataPelanggan(char nama[], char telepon[], int *kodePaket,
             }
             valid = false;
         }
-        if (!validTelepon(bufTelepon, telepon)) {
+        if (!validasiTelepon(bufTelepon, telepon)) {
             printf("Nomor telepon harus 1 sampai %d digit.\n", LEN_TELP - 1);
             valid = false;
         }
-        if (!validPilihan(*kodePaket, 3)) {
+        if (!validasiPilihan(*kodePaket, 3)) {
             printf("Paket harus 1 sampai 3.\n");
             valid = false;
         }
-        if (!validPilihan(*kodeJenis, 2)) {
+        if (!validasiPilihan(*kodeJenis, 2)) {
             printf("Jenis layanan harus 1 atau 2.\n");
             valid = false;
         }
-        if (!validBerat(*berat)) {
+        if (!validasiBerat(*berat)) {
             printf("Berat minimal 1 kg.\n");
             valid = false;
         }
@@ -673,8 +690,8 @@ void inputDataPelanggan(char nama[], char telepon[], int *kodePaket,
     strcpy(nama, bufNama);
 }
 
-/*  19. kuotaPenuh */
-bool kuotaPenuh(const Transaksi data[], int n, const char tanggal[],
+/*  19. cekKuota */
+bool cekKuota(const Transaksi data[], int n, const char tanggal[],
                 const char paket[])
 {
     int jumlah = 0;
@@ -695,7 +712,7 @@ bool kuotaPenuh(const Transaksi data[], int n, const char tanggal[],
 }
 
 /*  20. tawarkanGantiPaket  */
-bool tawarkanGantiPaket(int *kodePaket)
+bool gantiPaket(int *kodePaket)
 {
     char jawaban[LEN_INPUT] = "";
     int kode = 0;
@@ -718,10 +735,10 @@ bool tawarkanGantiPaket(int *kodePaket)
 
     /* Y: pilih Express atau Express Kilat */
     printf("Pilih paket pengganti: 2. Express  3. Express Kilat\n");
-    kode = bacaAngka("Pilih Paket   : ");
-    while (!validPilihan(kode, 3) || kode < 2) {
+    kode = bacaInputAngka("Pilih Paket   : ");
+    while (!validasiPilihan(kode, 3) || kode < 2) {
         printf("Paket pengganti harus 2 atau 3.\n");
-        kode = bacaAngka("Pilih Paket   : ");
+        kode = bacaInputAngka("Pilih Paket   : ");
     }
 
     /* simpen kode */
@@ -730,7 +747,7 @@ bool tawarkanGantiPaket(int *kodePaket)
 }
 
 /* 22. getTarif */
-int getTarif(const char paket[], const char jenis[])
+int ambilTarif(const char paket[], const char jenis[])
 {
     int iPaket = -1;
     int iJenis = -1;
@@ -753,7 +770,7 @@ int getTarif(const char paket[], const char jenis[])
 }
 
 /* 24. tentukanPersenDiskon */
-int tentukanPersenDiskon(const char statusMembership[], int berat,
+int tentukanDiskon(const char statusMembership[], int berat,
                          int nomorRantai)
 {
     if (strcmp(statusMembership, STR_MEMBER) == 0) {
@@ -781,7 +798,7 @@ long long hitungBiayaAkhir(long long biayaAwal, int persenDiskon)
 }
 
 /* 27. cekKepadatanHarian */
-bool cekKepadatanHarian(const Transaksi data[], int n, const char tanggal[],
+bool cekKepadatan(const Transaksi data[], int n, const char tanggal[],
                         int beratBaru, int abaikan)
 {
     int total = beratBaru;                       /* 1. transaksi ini sudah ikut */
@@ -919,14 +936,630 @@ void tambahKeArray(Transaksi **data, int *n, int *kapData, Transaksi baru)
     (*data)[*n] = baru;
     (*n)++;
 }
+
+/* update.c - Anggota 2: Menu 2 Update Data & Membership
+ * Modul   : 6, 8, 9, 21, 23, 33-40, 54
+ * Acuan   : laundry.h
+ */
+
+
+
+/* fungsi bantu: membaca satu baris teks, false bila masukan habis (EOF) */
+static bool bacaBaris(const char prompt[], char buf[], int ukuran) {
+    int c=0;
+    size_t panjang=0;
+
+    printf("%s", prompt);
+    if(fgets(buf, ukuran, stdin)==NULL) {
+        buf[0]='\0';
+        return false;
+    }
+    panjang=strlen(buf);
+    if(panjang>0 && buf[panjang-1]=='\n') {
+        buf[panjang-1]='\0';
+    } else {
+        //baris lebih panjang dari buffer, sisanya dibuang
+        while((c=getchar())!='\n' && c!=EOF) {
+        }
+    }
+    buf[strcspn(buf, "\r")]='\0';
+    return true;
+}
+
+/* fungsi bantu: membuang spasi di awal dan akhir */
+static void buangSpasi(char teks[]) {
+    int awal=0;
+    int akhir=(int)strlen(teks)-1;
+
+    while(teks[awal]==' ' || teks[awal]=='\t') {
+        awal++;
+    }
+    while(akhir>=awal && (teks[akhir]==' ' || teks[akhir]=='\t')) {
+        akhir--;
+    }
+    memmove(teks, teks+awal, (size_t)(akhir-awal+1));
+    teks[akhir-awal+1]='\0';
+}
+
+
+
+/* 6. bacaMemberTxt (bacaMemberFile) */
+void bacaMemberTxt(Membership **member, int *m, int *kapMember) {
+    FILE *fp=NULL;
+    char barisFile[PANJANG_BARIS]="";
+    char *kolom[JUMLAH_KOLOM_MEMBER]={NULL};
+    char *posisi=NULL;
+    int i=0;
+    Membership *sementara=NULL;
+
+    *m=0;
+    *kapMember=KAPASITAS_AWAL;
+    *member=malloc(sizeof(Membership)*(*kapMember));
+    if(*member==NULL) {
+        printf("Memori tidak cukup.\n");
+        exit(1);
+    }
+
+    //file belum ada, buat file baru berisi header
+    fp=fopen(FILE_MEMBER, "r");
+    if(fp==NULL) {
+        fp=fopen(FILE_MEMBER, "w");
+        if(fp!=NULL) {
+            fprintf(fp, "%s\n", HEADER_MEMBER);
+            fclose(fp);
+        }
+        return;
+    }
+
+    //lewati baris header
+    if(fgets(barisFile, PANJANG_BARIS, fp)==NULL) {
+        fclose(fp);
+        return;
+    }
+
+    while(fgets(barisFile, PANJANG_BARIS, fp)!=NULL) {
+        barisFile[strcspn(barisFile, "\r\n")]='\0';
+        if(barisFile[0]=='\0') {
+            continue;
+        }
+
+        //pecah kolom dengan strchr, kolom kosong tetap dihitung
+        kolom[0]=barisFile;
+        posisi=barisFile;
+        for(i=1; i<JUMLAH_KOLOM_MEMBER; i++) {
+            posisi=strchr(posisi, '|');
+            if(posisi==NULL) {
+                break;
+            }
+            *posisi='\0';
+            posisi++;
+            kolom[i]=posisi;
+        }
+        //jumlah kolom kurang, baris dilewati
+        if(i<JUMLAH_KOLOM_MEMBER) {
+            continue;
+        }
+
+        //array penuh, kapasitas dilipatgandakan
+        if(*m==*kapMember) {
+            sementara=realloc(*member, sizeof(Membership)*(*kapMember)*2);
+            if(sementara==NULL) {
+                printf("Memori tidak cukup.\n");
+                fclose(fp);
+                exit(1);
+            }
+            *member=sementara;
+            *kapMember=(*kapMember)*2;
+        }
+
+        snprintf((*member)[*m].noTelepon, LEN_TELP, "%s", kolom[0]);
+        snprintf((*member)[*m].tanggalBayar, LEN_TANGGAL, "%s", kolom[1]);
+        (*member)[*m].biaya=atoi(kolom[2]);
+        snprintf((*member)[*m].mulaiMember, LEN_TANGGAL, "%s", kolom[3]);
+        snprintf((*member)[*m].akhirMember, LEN_TANGGAL, "%s", kolom[4]);
+        snprintf((*member)[*m].awalRantai, LEN_TANGGAL, "%s", kolom[5]);
+        *m=*m+1;
+    }
+
+    fclose(fp);
+}
+
+/* 8. simpanPerubahan (simpanSemuaData) */
+void simpanPerubahan(const Transaksi data[], int n) {
+    FILE *fp=NULL;
+    int i=0;
+    bool berhasil=true;
+
+    //tulis semua data ke file sementara dulu
+    fp=fopen(FILE_TEMP, "w");
+    if(fp==NULL) {
+        printf("Gagal membuat file sementara %s.\n", FILE_TEMP);
+        return;
+    }
+
+    if(fprintf(fp, "%s\n", HEADER_DATA)<0) {
+        berhasil=false;
+    }
+    for(i=0; i<n && berhasil; i++) {
+        if(fprintf(fp, FORMAT_TULIS_DATA,
+                   data[i].ID, data[i].nama, data[i].noTelepon, data[i].paket,
+                   data[i].jenis, data[i].berat, data[i].tarifPerKg,
+                   data[i].persenDiskon, data[i].biaya, data[i].statusBayar,
+                   data[i].waktuMasuk, data[i].estimasi, data[i].statusMembership,
+                   data[i].mulaiMember, data[i].akhirMember, data[i].awalRantai)<0) {
+            berhasil=false;
+        }
+    }
+    if(fclose(fp)!=0) {
+        berhasil=false;
+    }
+
+    //file asli baru diganti kalau semua penulisan sukses
+    if(!berhasil) {
+        printf("Gagal menyimpan data, %s tidak diubah.\n", FILE_DATA);
+        remove(FILE_TEMP);
+        return;
+    }
+    remove(FILE_DATA);
+    if(rename(FILE_TEMP, FILE_DATA)!=0) {
+        printf("Gagal mengganti %s dengan %s.\n", FILE_DATA, FILE_TEMP);
+    }
+}
+
+/* 9. tambahKeMemberTxt (tambahMemberFile) */
+void tambahKeMemberTxt(Membership baris) {
+    FILE *fp=fopen(FILE_MEMBER, "a");
+
+    if(fp==NULL) {
+        printf("Gagal membuka %s untuk ditambah.\n", FILE_MEMBER);
+        return;
+    }
+    fprintf(fp, FORMAT_TULIS_MEMBER,
+            baris.noTelepon, baris.tanggalBayar, baris.biaya,
+            baris.mulaiMember, baris.akhirMember, baris.awalRantai);
+    fclose(fp);
+}
+
+/* 21. cekStatusMembership (tentukanMembership) */
+void cekStatusMembership(const Membership member[], int m, const char telepon[],
+                         const char tanggal[], char statusMembership[],
+                         char mulaiMember[], char akhirMember[],
+                         char awalRantai[]) {
+    int i=0;
+
+    //anggap Non Member dulu, 3 tanggal dikosongkan
+    strcpy(statusMembership, STR_NONE);
+    mulaiMember[0]='\0';
+    akhirMember[0]='\0';
+    awalRantai[0]='\0';
+
+    for(i=0; i<m; i++) {
+        if(strcmp(member[i].noTelepon, telepon)==0 &&
+           bandingkanTanggal(member[i].mulaiMember, tanggal)<=0 &&
+           bandingkanTanggal(tanggal, member[i].akhirMember)<=0) {
+            strcpy(statusMembership, STR_MEMBER);
+            strcpy(mulaiMember, member[i].mulaiMember);
+            strcpy(akhirMember, member[i].akhirMember);
+            strcpy(awalRantai, member[i].awalRantai);
+            return;
+        }
+    }
+}
+
+/* 23. hitungNomorRantai */
+int hitungNomorRantai(const Transaksi data[], int batas, const char telepon[],
+                      const char awalRantai[]) {
+    int jumlah=0;
+    int i=0;
+
+    //hanya data[0..batas-1] yang dihitung
+    for(i=0; i<batas; i++) {
+        if(strcmp(data[i].noTelepon, telepon)==0 &&
+           strcmp(data[i].awalRantai, awalRantai)==0) {
+            jumlah=jumlah+1;
+        }
+    }
+    //+1 untuk transaksi yang sedang dibuat atau diubah
+    return jumlah+1;
+}
+
+/* 33. updateData */
+void updateData(Transaksi data[], int n, Membership **member, int *m,
+                int *kapMember) {
+    int pilihan=0;
+    bool selesai=false;
+
+    while(!selesai) {
+        bersihkanLayar();
+        printf("UPDATE DATA\n\n");
+        printf("1. Berdasarkan ID Transaksi\n");
+        printf("2. Berdasarkan Nomor Telepon (Status Membership)\n");
+        printf("3. Kembali ke Menu Utama\n\n");
+        pilihan=bacaInputAngka("Pilih Submenu: ");
+        printf("\n");
+
+        if(pilihan==1) {
+            updateBerdasarkanID(data, n);
+            tungguEnter();
+        } else if(pilihan==2) {
+            updateMembership(data, n, member, m, kapMember);
+            tungguEnter();
+        } else if(pilihan==3) {
+            selesai=true;
+        } else {
+            //masukan habis (EOF) tidak bisa dipilih ulang, kembali ke menu utama
+            if(feof(stdin)) {
+                selesai=true;
+            } else {
+                printf("Pilihan tidak valid, masukkan angka 1 sampai 3.\n");
+                tungguEnter();
+            }
+        }
+    }
+}
+
+/* 34. cariID (cariIndeksID) */
+int cariID(const Transaksi data[], int n, const char id[]) {
+    int i=0;
+
+    for(i=0; i<n; i++) {
+        if(bandingTanpaKapital(data[i].ID, id)==0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* 35. updateBerdasarkanID */
+void updateBerdasarkanID(Transaksi data[], int n) {
+    char bufID[LEN_INPUT]="";
+    int indeks=-1;
+    int kolom=0;
+    char bufNama[LEN_INPUT]="";
+    char bufTelepon[LEN_INPUT]="";
+    char teleponBaru[LEN_TELP]="";
+    int kode=0;
+    int beratBaru=0;
+    bool sah=false;
+    int i=0;
+
+    if(!bacaBaris("Masukkan ID Transaksi: ", bufID, LEN_INPUT)) {
+        return;
+    }
+    buangSpasi(bufID);
+    indeks=cariID(data, n, bufID);
+    if(indeks==-1) {
+        printf("ID tidak ditemukan.\n");
+        return;
+    }
+
+    //pilih kolom, ulangi sampai valid
+    while(kolom==0) {
+        printf("Kolom yang dapat diubah:\n");
+        printf("1. Nama\n2. Nomor Telepon\n3. Jenis Layanan\n4. Berat\n5. Status Pembayaran\n");
+        kolom=bacaInputAngka("Pilih Kolom: ");
+        if(!validasiPilihan(kolom, 5)) {
+            if(feof(stdin)) {
+                return;
+            }
+            printf("Kolom tidak valid, pilih 1 sampai 5.\n");
+            kolom=0;
+        }
+    }
+
+    if(kolom==1) {
+        //nama baru, ulangi sampai valid
+        while(!sah) {
+            if(!bacaBaris("Nama baru: ", bufNama, LEN_INPUT)) {
+                return;
+            }
+            sah=validasiNama(bufNama);
+            if(!sah) {
+                if(bufNama[0]=='\0') {
+                    printf("Nama tidak boleh kosong.\n");
+                } else {
+                    printf("Nama maksimal %d karakter.\n", LEN_NAMA-1);
+                }
+            }
+        }
+        strcpy(data[indeks].nama, bufNama);   //sudah divalidasi, maksimal 24 karakter
+    } else if(kolom==2) {
+        //nomor telepon baru, hanya digit yang disimpan
+        while(!sah) {
+            if(!bacaBaris("Nomor telepon baru: ", bufTelepon, LEN_INPUT)) {
+                return;
+            }
+            sah=validasiNomor(bufTelepon, teleponBaru);
+            if(!sah) {
+                printf("Nomor telepon harus 1 sampai %d digit.\n", LEN_TELP-1);
+            }
+        }
+        snprintf(data[indeks].noTelepon, LEN_TELP, "%s", teleponBaru);
+    } else if(kolom==3) {
+        printf("Jenis Layanan: 1. %s  2. %s\n", NAMA_JENIS[0], NAMA_JENIS[1]);
+        while(!sah) {
+            kode=bacaInputAngka("Pilih Jenis Layanan: ");
+            sah=validasiPilihan(kode, 2);
+            if(!sah) {
+                if(feof(stdin)) {
+                    return;
+                }
+                printf("Pilihan tidak valid, pilih 1 atau 2.\n");
+            }
+        }
+        snprintf(data[indeks].jenis, LEN_JENIS, "%s", NAMA_JENIS[kode-1]);
+        hitungUlangTransaksi(&data[indeks], data, n, indeks);
+        printf("Biaya dan estimasi dihitung ulang.\n");
+    } else if(kolom==4) {
+        while(!sah) {
+            beratBaru=bacaInputAngka("Berat baru (kg): ");
+            sah=validasiBerat(beratBaru);
+            if(!sah) {
+                if(feof(stdin)) {
+                    return;
+                }
+                printf("Berat minimal 1 kg (bilangan bulat).\n");
+            }
+        }
+        data[indeks].berat=beratBaru;
+        hitungUlangTransaksi(&data[indeks], data, n, indeks);
+        printf("Biaya dan estimasi dihitung ulang.\n");
+    } else {
+        printf("Status Pembayaran: 1. %s  2. %s\n", STR_LUNAS, STR_BELUM_LUNAS);
+        while(!sah) {
+            kode=bacaInputAngka("Pilih Status Pembayaran: ");
+            sah=validasiPilihan(kode, 2);
+            if(!sah) {
+                if(feof(stdin)) {
+                    return;
+                }
+                printf("Pilihan tidak valid, pilih 1 atau 2.\n");
+            }
+        }
+        if(kode==1) {
+            snprintf(data[indeks].statusBayar, LEN_BAYAR, "%s", STR_LUNAS);
+        } else {
+            snprintf(data[indeks].statusBayar, LEN_BAYAR, "%s", STR_BELUM_LUNAS);
+        }
+    }
+
+    //simpan ke file, lalu tampilkan baris hasil
+    simpanPerubahan(data, n);
+    printf("Data berhasil diubah.\n\n");
+    headerTabel();
+    tampilkanBarisTransaksi(data[indeks]);
+    for(i=0; i<152; i++) {      //152 = lebar tabel pada headerTabel
+        printf("-");
+    }
+    printf("\n");
+}
+
+/* 36. hitungUlangTransaksi */
+void hitungUlangTransaksi(Transaksi *t, const Transaksi data[], int n,
+                          int indeks) {
+    char tanggal[LEN_TANGGAL]="";
+    int nomorRantai=0;
+    bool padat=false;
+
+    //waktuMasuk dan snapshot member milik t tidak diubah
+    t->tarifPerKg=ambilTarif(t->paket, t->jenis);
+
+    if(strcmp(t->statusMembership, STR_MEMBER)==0) {
+        nomorRantai=hitungNomorRantai(data, indeks, t->noTelepon, t->awalRantai);
+    }
+    t->persenDiskon=tentukanDiskon(t->statusMembership, t->berat, nomorRantai);
+    t->biaya=hitungBiayaAkhir(hitungBiayaAwal(t->berat, t->tarifPerKg), t->persenDiskon);
+
+    //kepadatan pada tanggal masuk, transaksi ini tidak dihitung dua kali
+    strncpy(tanggal, t->waktuMasuk, 10);
+    tanggal[10]='\0';
+    padat=cekKepadatan(data, n, tanggal, t->berat, indeks);
+    hitungEstimasi(t->waktuMasuk, t->paket, padat, t->estimasi);
+}
+
+/* 37. updateMembership */
+void updateMembership(const Transaksi data[], int n, Membership **member,
+                      int *m, int *kapMember) {
+    char bufTelepon[LEN_INPUT]="";
+    char telepon[LEN_TELP]="";
+    int indeksTerakhir=-1;
+    char waktu[LEN_WAKTU]="";
+    char hariIni[LEN_TANGGAL]="";
+    char jawaban[LEN_INPUT]="";
+    Membership baru;
+    Membership *sementara=NULL;
+    bool sah=false;
+
+    //nomor telepon, ulangi sampai valid
+    while(!sah) {
+        if(!bacaBaris("Nomor Telepon: ", bufTelepon, LEN_INPUT)) {
+            return;
+        }
+        sah=validasiNomor(bufTelepon, telepon);
+        if(!sah) {
+            printf("Nomor telepon harus 1 sampai %d digit.\n", LEN_TELP-1);
+        }
+    }
+
+    //hanya nomor yang sudah punya transaksi
+    if(!cariNomor(data, n, telepon)) {
+        printf("Pelanggan tidak ditemukan.\n");
+        return;
+    }
+
+    //tampilkan status saat ini
+    ambilWaktuSekarang(waktu);
+    strncpy(hariIni, waktu, 10);
+    hariIni[10]='\0';
+    indeksTerakhir=cariMemberTerakhir(*member, *m, telepon);
+    if(indeksTerakhir==-1) {
+        printf("Status saat ini : Non Member (belum pernah menjadi member)\n");
+    } else if(bandingkanTanggal(hariIni, (*member)[indeksTerakhir].akhirMember)<=0) {
+        printf("Status saat ini : Member aktif (%s s.d. %s)\n",
+               (*member)[indeksTerakhir].mulaiMember, (*member)[indeksTerakhir].akhirMember);
+    } else {
+        printf("Status saat ini : Non Member (berakhir pada %s)\n",
+               (*member)[indeksTerakhir].akhirMember);
+    }
+
+    //konfirmasi pembayaran, ulangi sampai Y atau N
+    printf("Biaya membership Rp%d untuk %d hari.\n", BIAYA_MEMBER, DURASI_MEMBER);
+    while(true) {
+        if(!bacaBaris("Bayar sekarang? (Y/N): ", jawaban, LEN_INPUT)) {
+            return;
+        }
+        if(strlen(jawaban)==1 &&
+           (jawaban[0]=='Y' || jawaban[0]=='y' || jawaban[0]=='N' || jawaban[0]=='n')) {
+            break;
+        }
+        printf("Jawab dengan Y atau N.\n");
+    }
+    if(jawaban[0]=='N' || jawaban[0]=='n') {
+        printf("Pembayaran dibatalkan.\n");
+        return;
+    }
+
+    //susun baris pembayaran baru
+    memset(&baru, 0, sizeof(baru));
+    snprintf(baru.noTelepon, LEN_TELP, "%s", telepon);
+    snprintf(baru.tanggalBayar, LEN_TANGGAL, "%s", hariIni);
+    baru.biaya=BIAYA_MEMBER;
+    hitungPeriodeMember(*member, indeksTerakhir, hariIni, baru.mulaiMember,
+                        baru.akhirMember, baru.awalRantai);
+    printf("Periode membership: %s s.d. %s\n", baru.mulaiMember, baru.akhirMember);
+
+    //array penuh, kapasitas dilipatgandakan (hanya modul ini yang realloc member)
+    if(*m>=*kapMember) {
+        sementara=realloc(*member, sizeof(Membership)*(*kapMember)*2);
+        if(sementara==NULL) {
+            printf("Memori tidak cukup.\n");
+            return;
+        }
+        *member=sementara;
+        *kapMember=(*kapMember)*2;
+    }
+    (*member)[*m]=baru;
+    *m=*m+1;
+    tambahKeMemberTxt(baru);
+    printf("Pembayaran membership berhasil dicatat.\n");
+}
+
+/* 38. cariNomor (cariNomorTelepon) */
+bool cariNomor(const Transaksi data[], int n, const char telepon[]) {
+    int i=0;
+
+    for(i=0; i<n; i++) {
+        if(strcmp(data[i].noTelepon, telepon)==0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* 39. cariMemberTerakhir */
+int cariMemberTerakhir(const Membership member[], int m, const char telepon[]) {
+    int i=0;
+    int indeks=-1;
+
+    for(i=0; i<m; i++) {
+        if(strcmp(member[i].noTelepon, telepon)==0 &&
+           (indeks==-1 ||
+            bandingkanTanggal(member[i].akhirMember, member[indeks].akhirMember)>0)) {
+            indeks=i;
+        }
+    }
+    return indeks;
+}
+
+/* 40. hitungPeriodeMember */
+void hitungPeriodeMember(const Membership member[], int indeksTerakhir,
+                         const char hariIni[], char mulai[], char akhir[],
+                         char awalRantai[]) {
+    if(indeksTerakhir==-1 ||
+       bandingkanTanggal(hariIni, member[indeksTerakhir].akhirMember)>0) {
+        //belum pernah member atau ada jeda: rantai baru
+        strcpy(mulai, hariIni);
+        strcpy(awalRantai, mulai);
+    } else {
+        //masih aktif: lanjut sehari setelah akhir lama, rantai sama
+        tambahHari(member[indeksTerakhir].akhirMember, 1, mulai);
+        strcpy(awalRantai, member[indeksTerakhir].awalRantai);
+    }
+    tambahHari(mulai, DURASI_MEMBER-1, akhir);
+}
+
+/* 54. statusMembershipAktif (statusMemberAktif) */
+bool statusMembershipAktif(const Membership member[], int m,
+                           const char telepon[], const char tanggal[]) {
+    int i=0;
+
+    for(i=0; i<m; i++) {
+        if(strcmp(member[i].noTelepon, telepon)==0 &&
+           bandingkanTanggal(member[i].mulaiMember, tanggal)<=0 &&
+           bandingkanTanggal(tanggal, member[i].akhirMember)<=0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* tanggal.c - Anggota 2: utilitas tanggal dan waktu
+ * Modul   : 10, 11, 12
+ * Acuan   : laundry.h
+ */
+
+
+/* 10. ambilWaktu (ambilWaktuSekarang) */
+void ambilWaktuSekarang(char waktu[]) {
+    time_t sekarang=time(NULL);
+    struct tm *tmSekarang=localtime(&sekarang);
+
+    //format DD-MM-YYYY HH:MM
+    strftime(waktu, LEN_WAKTU, "%d-%m-%Y %H:%M", tmSekarang);
+}
+
+/* 11. tambahHari */
+void tambahHari(const char tanggal[], int jumlahHari, char hasil[]) {
+    struct tm tmTanggal={0};
+    int hari=0, bulan=0, tahun=0;
+
+    sscanf(tanggal, "%d-%d-%d", &hari, &bulan, &tahun);
+
+    //jam 12 siang supaya aman dari pergeseran zona waktu
+    tmTanggal.tm_mday=hari+jumlahHari;
+    tmTanggal.tm_mon=bulan-1;
+    tmTanggal.tm_year=tahun-1900;
+    tmTanggal.tm_hour=12;
+    tmTanggal.tm_isdst=-1;
+
+    //mktime merapikan pergantian bulan dan tahun
+    mktime(&tmTanggal);
+    strftime(hasil, LEN_TANGGAL, "%d-%m-%Y", &tmTanggal);
+}
+
+/* 12. bandingkanTanggal (bandingTanggal) */
+int bandingkanTanggal(const char a[], const char b[]) {
+    int hariA=0, bulanA=0, tahunA=0;
+    int hariB=0, bulanB=0, tahunB=0;
+    int nilaiA=0, nilaiB=0;
+
+    sscanf(a, "%d-%d-%d", &hariA, &bulanA, &tahunA);
+    sscanf(b, "%d-%d-%d", &hariB, &bulanB, &tahunB);
+
+    //bentuk YYYYMMDD supaya bisa dibandingkan sebagai angka
+    nilaiA=tahunA*10000+bulanA*100+hariA;
+    nilaiB=tahunB*10000+bulanB*100+hariB;
+
+    return nilaiA-nilaiB;
+}
+
 /* Pemilik : rizky
  * Modul   : 1-5,41-55
  * Acuan   : laundry.h 
  */
 
 /* show.c - Anggota 3: Menu 3 Show Data */
-#include <ctype.h>
-#include "laundry.h"
+
 
 #define LEBAR_TABEL 152       /* lebar garis tabel transaksi */
 #define LEBAR_GROUP 107       /* lebar garis tabel Group By */
@@ -942,18 +1575,7 @@ static void cetakGaris(int panjang) {
     printf("\n");
 }
 
-/* fungsi bantu: membandingkan dua string tanpa membedakan huruf besar/kecil */
-static int bandingTanpaKapital(const char a[], const char b[]) {
-    int i=0;
 
-    while(a[i]!='\0' && b[i]!='\0') {
-        if(tolower((unsigned char)a[i])!=tolower((unsigned char)b[i])) {
-            return tolower((unsigned char)a[i])-tolower((unsigned char)b[i]);
-        }
-        i++;
-    }
-    return tolower((unsigned char)a[i])-tolower((unsigned char)b[i]);
-}
 
 /* fungsi bantu: memeriksa format tanggal DD-MM-YYYY */
 static bool formatTanggalValid(const char tanggal[]) {
@@ -974,17 +1596,6 @@ static bool formatTanggalValid(const char tanggal[]) {
     return true;
 }
 
-/* fungsi bantu: menahan layar supaya hasil sempat terbaca */
-static void tungguEnter(void) {
-    char bufEnter[LEN_INPUT]="";
-
-    printf("\nTekan Enter untuk kembali ke submenu...");
-    if(fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
-        //buang sisa baris bila masukan lebih panjang dari buffer
-        while(strchr(bufEnter, '\n')==NULL && fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
-        }
-    }
-}
 
 /* 41. showData */
 void showData(const Transaksi data[], int n, const Membership member[], int m) {
@@ -1332,7 +1943,7 @@ void kelompokkanPerNomor(const Transaksi data[], int n, const Membership member[
     }
 
     //status member diambil pada tanggal hari ini
-    ambilWaktu(waktu);
+    ambilWaktuSekarang(waktu);
     strncpy(hariIni, waktu, 10);
     hariIni[10]='\0';
     for(i=0; i<*jumlahGrup; i++) {
