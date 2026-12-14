@@ -118,7 +118,7 @@ typedef struct {
 /* ===== Anggota 1: Input Transaksi & Perhitungan (input.c) ===== */
 void tambahKeDataTxt(Transaksi t);                                        /* 7 */
 bool validasiNama(char nama[]);                                           /* 13 */
-bool validasiNomor(const char teleponMentah[], char teleponDigit[]);      /* 14 */
+bool validasiTelepon(const char teleponMentah[], char teleponDigit[]);      /* 14 */
 bool validasiPilihan(int pilihan, int maks);                              /* 15 */
 bool validasiBerat(int berat);                                            /* 16 */
 void inputData(Transaksi **data, int *n, int *kapData,
@@ -1269,7 +1269,7 @@ void updateBerdasarkanID(Transaksi data[], int n) {
             if(!bacaBaris("Nomor telepon baru: ", bufTelepon, LEN_INPUT)) {
                 return;
             }
-            sah=validasiNomor(bufTelepon, teleponBaru);
+            sah=validasiTelepon(bufTelepon, teleponBaru);
             if(!sah) {
                 printf("Nomor telepon harus 1 sampai %d digit.\n", LEN_TELP-1);
             }
@@ -1375,7 +1375,7 @@ void updateMembership(const Transaksi data[], int n, Membership **member,
         if(!bacaBaris("Nomor Telepon: ", bufTelepon, LEN_INPUT)) {
             return;
         }
-        sah=validasiNomor(bufTelepon, telepon);
+        sah=validasiTelepon(bufTelepon, telepon);
         if(!sah) {
             printf("Nomor telepon harus 1 sampai %d digit.\n", LEN_TELP-1);
         }
