@@ -937,9 +937,8 @@ void tambahKeArray(Transaksi **data, int *n, int *kapData, Transaksi baru)
     (*n)++;
 }
 
-/* update.c - Anggota 2: Menu 2 Update Data & Membership
+/* milik - Deny: Menu 2 Update Data & Membership
  * Modul   : 6, 8, 9, 21, 23, 33-40, 54
- * Acuan   : laundry.h
  */
 
 
@@ -1503,9 +1502,8 @@ bool statusMembershipAktif(const Membership member[], int m,
     return false;
 }
 
-/* tanggal.c - Anggota 2: utilitas tanggal dan waktu
+/* Milik - Deny : utilitas tanggal dan waktu
  * Modul   : 10, 11, 12
- * Acuan   : laundry.h
  */
 
 
