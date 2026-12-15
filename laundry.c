@@ -437,7 +437,7 @@ int main() {
  * Acuan   : laundry.h 
  */
 
-static void bacaTeks(const char prompt[], char buf[], int ukuran)
+void bacaTeks(const char prompt[], char buf[], int ukuran)
 {
     int c = 0;
     size_t panjang = 0;
@@ -945,7 +945,7 @@ void tambahKeArray(Transaksi **data, int *n, int *kapData, Transaksi baru)
 
 
 /* fungsi bantu: membaca satu baris teks, false bila masukan habis (EOF) */
-static bool bacaBaris(const char prompt[], char buf[], int ukuran) {
+bool bacaBaris(const char prompt[], char buf[], int ukuran) {
     int c=0;
     size_t panjang=0;
 
@@ -967,7 +967,7 @@ static bool bacaBaris(const char prompt[], char buf[], int ukuran) {
 }
 
 /* fungsi bantu: membuang spasi di awal dan akhir */
-static void buangSpasi(char teks[]) {
+void buangSpasi(char teks[]) {
     int awal=0;
     int akhir=(int)strlen(teks)-1;
 
@@ -1566,7 +1566,7 @@ int bandingkanTanggal(const char a[], const char b[]) {
 #define LEBAR_REKAP 50        /* lebar garis rekapitulasi */
 
 /* fungsi bantu: mencetak garis pemisah */
-static void cetakGaris(int panjang) {
+void cetakGaris(int panjang) {
     int i=0;
 
     for(i=0; i<panjang; i++) {
@@ -1578,7 +1578,7 @@ static void cetakGaris(int panjang) {
 
 
 /* fungsi bantu: memeriksa format tanggal DD-MM-YYYY */
-static bool formatTanggalValid(const char tanggal[]) {
+bool formatTanggalValid(const char tanggal[]) {
     int i=0;
 
     if(strlen(tanggal)!=10) {
