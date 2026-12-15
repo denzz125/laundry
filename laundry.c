@@ -238,6 +238,7 @@ int bandingTanpaKapital(const char a[], const char b[]) {
 
 /* 1. menuUtama */
 void menuUtama(void) {
+    tampilLogo();
     printf("====================================================================================================\n");
     printf("MENU PENGELOLAAN DATA LAUNDRY\n");
     printf("====================================================================================================\n");
@@ -1974,5 +1975,37 @@ void tampilkanPerNomor(const GroupBy grup[], int jumlahGrup) {
                    grup[i].totalBelumLunas, grup[i].statusMember);
         }
         cetakGaris(LEBAR_GROUP);
+    }
+}
+/* tampilLogo: layar pembuka berupa logo, menunggu Enter sebelum menu utama */
+void tampilLogo(void) {
+    char bufEnter[LEN_INPUT]="";
+
+    bersihkanLayar();
+    printf("\n");
+    printf("\n");
+    //puts dipakai (bukan printf) karena logo berisi karakter persen
+    puts("           ..##+#---...@#%=.. ..");
+    puts("           .%@@@@@@@@@@@@@@%=.=.....");
+    puts("        ...:%@@@@@@@@@@@@@@@@@@@@#@%..                  ..::..");
+    puts("        ..@@@@@@@@@@@@@@@@@@@@@@@@@@@=.                 .@@@#. ..");
+    puts("     .-%=#@@@@@@@@@@@@@@@@@@@@@@@@@@@#-.................*@@@@@%%@@+::.......");
+    puts("     ..........-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@=.#@@@@@@@@@@@@@@@@@@@..");
+    puts("                ..*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-...");
+    puts("                .%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@.");
+    puts("                .......:=++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-...      ....");
+    puts("                            .:#@@@@@@%#=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:......-##....");
+    puts("                                 .....      ....:=+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@.");
+    puts("                                                   ...@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%.");
+    puts("                                                     ....:-=+%#%@@@#@@@@@@@@@@@@@@@@@@@@@@@+.");
+    puts("                                                                ...   ....-#-:. ...*%@@@@@@-.");
+    puts("                                                                                    ..:-+#+#=.");
+    puts("                                                                                          ..::.");
+    printf("\n%*s\n", 58, "Aplikasi Pengelolaan Laundry");
+    printf("\nTekan Enter untuk masuk ke menu...");
+    if(fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
+        //buang sisa baris bila masukan lebih panjang dari buffer
+        while(strchr(bufEnter, '\n')==NULL && fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
+        }
     }
 }
