@@ -204,6 +204,7 @@ void tampilkanPerNomor(const GroupBy grup[], int jumlahGrup);             /* 55 
 
 int bandingTanpaKapital(const char a[], const char b[]);
 void tungguEnter(void);
+void tampilLogo(void);
 
 /* tabel tetap, didefinisikan sekali di sini */
 const char NAMA_PAKET[3][LEN_PAKET] = {"Regular", "Express", "Express Kilat"};
@@ -238,7 +239,6 @@ int bandingTanpaKapital(const char a[], const char b[]) {
 
 /* 1. menuUtama */
 void menuUtama(void) {
-    tampilLogo();
     printf("====================================================================================================\n");
     printf("MENU PENGELOLAAN DATA LAUNDRY\n");
     printf("====================================================================================================\n");
@@ -388,49 +388,6 @@ void bacaDataTxt(Transaksi **data, int *n, int *kapData) {
     fclose(fp);
 }
 
-/* program utama */
-int main() {
-    Transaksi *data=NULL;
-    int n=0, kapData=0;
-    Membership *member=NULL;
-    int m=0, kapMember=0;
-    int pilihan=0;
-    bool jalan=true;
-
-    //muat data dari file
-    bacaDataTxt(&data, &n, &kapData);
-    bacaMemberTxt(&member, &m, &kapMember);
-
-    while(jalan) {
-        bersihkanLayar();
-        menuUtama();
-        pilihan=bacaInputAngka("Pilih Menu: ");
-
-        if(pilihan==1) {
-            bersihkanLayar();
-            inputData(&data, &n, &kapData, member, m);
-            tungguEnter();
-        } else if(pilihan==2) {
-            updateData(data, n, &member, &m, &kapMember);
-        } else if(pilihan==3) {
-            showData(data, n, member, m);
-        } else if(pilihan==4) {
-            exitProgram(&data, &member);
-            jalan=false;
-        } else {
-            //masukan habis (EOF) tidak bisa dipilih ulang, program berhenti
-            if(feof(stdin)) {
-                exitProgram(&data, &member);
-                jalan=false;
-            } else {
-                printf("Pilihan tidak valid, masukkan angka 1 sampai 4.\n");
-                tungguEnter();
-            }
-        }
-    }
-
-    return 0;
-}
 
 /* input.c - Fitur Input Transaksi & Perhitungan (Menu 1)
  * Pemilik : zainum
@@ -2008,4 +1965,49 @@ void tampilLogo(void) {
         while(strchr(bufEnter, '\n')==NULL && fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
         }
     }
+}
+
+/* program utama */
+int main() {
+    tampilLogo();
+    Transaksi *data=NULL;
+    int n=0, kapData=0;
+    Membership *member=NULL;
+    int m=0, kapMember=0;
+    int pilihan=0;
+    bool jalan=true;
+
+    //muat data dari file
+    bacaDataTxt(&data, &n, &kapData);
+    bacaMemberTxt(&member, &m, &kapMember);
+
+    while(jalan) {
+        bersihkanLayar();
+        menuUtama();
+        pilihan=bacaInputAngka("Pilih Menu: ");
+
+        if(pilihan==1) {
+            bersihkanLayar();
+            inputData(&data, &n, &kapData, member, m);
+            tungguEnter();
+        } else if(pilihan==2) {
+            updateData(data, n, &member, &m, &kapMember);
+        } else if(pilihan==3) {
+            showData(data, n, member, m);
+        } else if(pilihan==4) {
+            exitProgram(&data, &member);
+            jalan=false;
+        } else {
+            //masukan habis (EOF) tidak bisa dipilih ulang, program berhenti
+            if(feof(stdin)) {
+                exitProgram(&data, &member);
+                jalan=false;
+            } else {
+                printf("Pilihan tidak valid, masukkan angka 1 sampai 4.\n");
+                tungguEnter();
+            }
+        }
+    }
+
+    return 0;
 }
