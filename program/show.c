@@ -1,12 +1,10 @@
-/* show.c - Anggota 3: Menu 3 Show Data */
 #include <ctype.h>
 #include "laundry.h"
 
-#define LEBAR_TABEL 152       /* lebar garis tabel transaksi */
-#define LEBAR_GROUP 107       /* lebar garis tabel Group By */
-#define LEBAR_REKAP 50        /* lebar garis rekapitulasi */
+#define LEBAR_TABEL 152
+#define LEBAR_GROUP 107
+#define LEBAR_REKAP 50
 
-/* fungsi bantu: mencetak garis pemisah */
 static void cetakGaris(int panjang) {
     int i=0;
 
@@ -16,7 +14,6 @@ static void cetakGaris(int panjang) {
     printf("\n");
 }
 
-/* fungsi bantu: membandingkan dua string tanpa membedakan huruf besar/kecil */
 static int bandingTanpaKapital(const char a[], const char b[]) {
     int i=0;
 
@@ -29,7 +26,6 @@ static int bandingTanpaKapital(const char a[], const char b[]) {
     return tolower((unsigned char)a[i])-tolower((unsigned char)b[i]);
 }
 
-/* fungsi bantu: memeriksa format tanggal DD-MM-YYYY */
 static bool formatTanggalValid(const char tanggal[]) {
     int i=0;
 
@@ -48,13 +44,11 @@ static bool formatTanggalValid(const char tanggal[]) {
     return true;
 }
 
-/* fungsi bantu: menahan layar supaya hasil sempat terbaca */
 static void tungguEnter(void) {
     char bufEnter[LEN_INPUT]="";
 
     printf("\nTekan Enter untuk kembali ke submenu...");
     if(fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
-        //buang sisa baris bila masukan lebih panjang dari buffer
         while(strchr(bufEnter, '\n')==NULL && fgets(bufEnter, LEN_INPUT, stdin)!=NULL) {
         }
     }
@@ -99,7 +93,6 @@ void showData(const Transaksi data[], int n, const Membership member[], int m) {
         } else if(pilihan==5) {
             selesai=true;
         } else {
-            //masukan habis (EOF) tidak bisa dipilih ulang, kembali ke menu utama
             if(feof(stdin)) {
                 selesai=true;
             } else {
@@ -159,7 +152,6 @@ bool cocokkanKondisi(Transaksi t, int kondisi, const char nilai[]) {
     } else if(kondisi==4) {
         field=t.statusBayar;
     } else if(kondisi==5) {
-        //tanggal diambil dari 10 karakter pertama waktuMasuk
         strncpy(tanggal, t.waktuMasuk, 10);
         tanggal[10]='\0';
         field=tanggal;
@@ -180,7 +172,6 @@ void tampilkanBerdasarkanKondisi(const Transaksi data[], int n) {
 
     printf("Kondisi: 1. Paket Layanan 2. Jenis Layanan 3. Status Membership 4. Status Pembayaran 5. Waktu (Tanggal)\n");
 
-    //pilih kondisi, ulangi sampai valid
     while(kondisi==0) {
         kondisi=bacaInputAngka("Pilih Kondisi: ");
         if(!validasiPilihan(kondisi, 5)) {
@@ -192,7 +183,6 @@ void tampilkanBerdasarkanKondisi(const Transaksi data[], int n) {
         }
     }
 
-    //pilih atau ketik nilai yang dicari
     if(kondisi==1) {
         printf("Paket: 1. %s 2. %s 3. %s\n", NAMA_PAKET[0], NAMA_PAKET[1], NAMA_PAKET[2]);
         while(kode==0) {
@@ -254,7 +244,6 @@ void tampilkanBerdasarkanKondisi(const Transaksi data[], int n) {
             snprintf(nilai, LEN_INPUT, "%s", STR_BELUM_LUNAS);
         }
     } else {
-        //kondisi 5: tanggal diketik, ulangi sampai formatnya benar
         while(!formatTanggalValid(nilai)) {
             printf("Tanggal (DD-MM-YYYY): ");
             if(fgets(nilai, LEN_INPUT, stdin)==NULL) {
@@ -301,7 +290,6 @@ int hitungTransaksiDiskon(const Transaksi data[], int n) {
     int i=0;
 
     for(i=0; i<n; i++) {
-        //transaksi gratis (diskon 100) ikut dihitung
         if(data[i].persenDiskon>0) {
             jumlah=jumlah+1;
         }
@@ -326,7 +314,6 @@ long long hitungPendapatanLaundry(const Transaksi data[], int n, const char stat
     int i=0;
 
     for(i=0; i<n; i++) {
-        //statusBayar kosong berarti semua transaksi dihitung
         if(statusBayar[0]=='\0' || strcmp(data[i].statusBayar, statusBayar)==0) {
             total=total+data[i].biaya;
         }
@@ -368,7 +355,6 @@ void kelompokkanPerNomor(const Transaksi data[], int n, const Membership member[
     char hariIni[LEN_TANGGAL]="";
 
     *jumlahGrup=0;
-    //alokasi sebesar n elemen (minimal 1 supaya malloc tidak mengembalikan NULL)
     *grup=malloc(sizeof(GroupBy)*(n>0 ? n : 1));
     if(*grup==NULL) {
         printf("Memori tidak cukup.\n");
@@ -376,7 +362,6 @@ void kelompokkanPerNomor(const Transaksi data[], int n, const Membership member[
     }
 
     for(i=0; i<n; i++) {
-        //cari grup dengan nomor telepon yang sama
         indeksGrup=-1;
         for(j=0; j<*jumlahGrup && indeksGrup==-1; j++) {
             if(strcmp((*grup)[j].noTelepon, data[i].noTelepon)==0) {
@@ -384,7 +369,6 @@ void kelompokkanPerNomor(const Transaksi data[], int n, const Membership member[
             }
         }
 
-        //belum ada, buat grup baru (nama dari transaksi terawal)
         if(indeksGrup==-1) {
             indeksGrup=*jumlahGrup;
             snprintf((*grup)[indeksGrup].noTelepon, LEN_TELP, "%s", data[i].noTelepon);
@@ -405,7 +389,6 @@ void kelompokkanPerNomor(const Transaksi data[], int n, const Membership member[
         }
     }
 
-    //status member diambil pada tanggal hari ini
     ambilWaktu(waktu);
     strncpy(hariIni, waktu, 10);
     hariIni[10]='\0';
