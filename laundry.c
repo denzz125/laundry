@@ -205,11 +205,61 @@ void tampilkanPerNomor(const GroupBy grup[], int jumlahGrup);             /* 55 
 int bandingTanpaKapital(const char a[], const char b[]);
 void tungguEnter(void);
 void tampilLogo(void);
+void buangSpasi(char teks[]);
+bool bacaBaris(const char prompt[], char buf[], int ukuran);
+void cetakGaris(int panjang);
+bool formatTanggalValid(const char tanggal[]);
 
 /* tabel tetap, didefinisikan sekali di sini */
 const char NAMA_PAKET[3][LEN_PAKET] = {"Regular", "Express", "Express Kilat"};
 const char NAMA_JENIS[2][LEN_JENIS] = {"Cuci Kering", "Layanan Lengkap"};
 const int TARIF[3][2] = {{7000, 9000}, {12000, 15000}, {15000, 18000}};
+
+
+/* program utama */
+int main() {
+    tampilLogo();
+    Transaksi *data=NULL;
+    int n=0, kapData=0;
+    Membership *member=NULL;
+    int m=0, kapMember=0;
+    int pilihan=0;
+    bool jalan=true;
+
+    //muat data dari file
+    bacaDataTxt(&data, &n, &kapData);
+    bacaMemberTxt(&member, &m, &kapMember);
+
+    while(jalan) {
+        bersihkanLayar();
+        menuUtama();
+        pilihan=bacaInputAngka("Pilih Menu: ");
+
+        if(pilihan==1) {
+            bersihkanLayar();
+            inputData(&data, &n, &kapData, member, m);
+            tungguEnter();
+        } else if(pilihan==2) {
+            updateData(data, n, &member, &m, &kapMember);
+        } else if(pilihan==3) {
+            showData(data, n, member, m);
+        } else if(pilihan==4) {
+            exitProgram(&data, &member);
+            jalan=false;
+        } else {
+            //masukan habis (EOF) tidak bisa dipilih ulang, program berhenti
+            if(feof(stdin)) {
+                exitProgram(&data, &member);
+                jalan=false;
+            } else {
+                printf("Pilihan tidak valid, masukkan angka 1 sampai 4.\n");
+                tungguEnter();
+            }
+        }
+    }
+
+    return 0;
+}
 
 /* fungsi bantu: menahan layar supaya hasil menu sempat terbaca */
 /* fungsi bantu: menahan layar supaya hasil sempat terbaca */
@@ -236,6 +286,9 @@ int bandingTanpaKapital(const char a[], const char b[]) {
     }
     return tolower((unsigned char)a[i])-tolower((unsigned char)b[i]);
 }
+
+
+
 
 /* 1. menuUtama */  
 void menuUtama(void) {
@@ -902,7 +955,7 @@ void tambahKeArray(Transaksi **data, int *n, int *kapData, Transaksi baru)
 
 
 
-/* fungsi bantu: membaca satu baris teks, false bila masukan habis (EOF) */
+
 bool bacaBaris(const char prompt[], char buf[], int ukuran) {
     int c=0;
     size_t panjang=0;
@@ -924,7 +977,6 @@ bool bacaBaris(const char prompt[], char buf[], int ukuran) {
     return true;
 }
 
-/* fungsi bantu: membuang spasi di awal dan akhir */
 void buangSpasi(char teks[]) {
     int awal=0;
     int akhir=(int)strlen(teks)-1;
@@ -1455,7 +1507,7 @@ bool statusMembershipAktif(const Membership member[], int m,
         if(strcmp(member[i].noTelepon, telepon)==0 &&
            bandingkanTanggal(member[i].mulaiMember, tanggal)<=0 &&
            bandingkanTanggal(tanggal, member[i].akhirMember)<=0) {
-            return true;
+            return true;    
         }
     }
     return false;
@@ -1972,47 +2024,3 @@ void tampilLogo(void) {
     }
 }
 
-/* program utama */
-int main() {
-    tampilLogo();
-    Transaksi *data=NULL;
-    int n=0, kapData=0;
-    Membership *member=NULL;
-    int m=0, kapMember=0;
-    int pilihan=0;
-    bool jalan=true;
-
-    //muat data dari file
-    bacaDataTxt(&data, &n, &kapData);
-    bacaMemberTxt(&member, &m, &kapMember);
-
-    while(jalan) {
-        bersihkanLayar();
-        menuUtama();
-        pilihan=bacaInputAngka("Pilih Menu: ");
-
-        if(pilihan==1) {
-            bersihkanLayar();
-            inputData(&data, &n, &kapData, member, m);
-            tungguEnter();
-        } else if(pilihan==2) {
-            updateData(data, n, &member, &m, &kapMember);
-        } else if(pilihan==3) {
-            showData(data, n, member, m);
-        } else if(pilihan==4) {
-            exitProgram(&data, &member);
-            jalan=false;
-        } else {
-            //masukan habis (EOF) tidak bisa dipilih ulang, program berhenti
-            if(feof(stdin)) {
-                exitProgram(&data, &member);
-                jalan=false;
-            } else {
-                printf("Pilihan tidak valid, masukkan angka 1 sampai 4.\n");
-                tungguEnter();
-            }
-        }
-    }
-
-    return 0;
-}
